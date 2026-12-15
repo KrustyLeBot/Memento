@@ -236,6 +236,8 @@ class MainActivity : ComponentActivity() {
             Screen.EVENT -> app.memento.ui.EventDetailScreen(vm)
             Screen.EVENT_EDIT -> vm.agenda.editor?.let { app.memento.ui.EventEditorScreen(vm, it) }
             Screen.AGENDA_CALENDARS -> app.memento.ui.CalendarsScreen(vm)
+            Screen.TELEWORK -> app.memento.ui.TeleworkScreen(vm)
+            Screen.PORTFOLIO -> app.memento.ui.PortfolioScreen(vm)
         }
     }
 
