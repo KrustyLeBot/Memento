@@ -25,6 +25,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import app.memento.ui.AgendaScreen
 import app.memento.ui.ContactsScreen
+import app.memento.ui.PortfolioScreen
+import app.memento.ui.TeleworkScreen
 import app.memento.ui.LegacyImportDialog
 import app.memento.map.MapHost
 import app.memento.map.MapRuntime
@@ -236,8 +238,8 @@ class MainActivity : ComponentActivity() {
             Screen.EVENT -> app.memento.ui.EventDetailScreen(vm)
             Screen.EVENT_EDIT -> vm.agenda.editor?.let { app.memento.ui.EventEditorScreen(vm, it) }
             Screen.AGENDA_CALENDARS -> app.memento.ui.CalendarsScreen(vm)
-            Screen.TELEWORK -> app.memento.ui.TeleworkScreen(vm)
-            Screen.PORTFOLIO -> app.memento.ui.PortfolioScreen(vm)
+            Screen.TELEWORK -> TeleworkScreen(vm)
+            Screen.PORTFOLIO -> PortfolioScreen(vm)
         }
     }
 

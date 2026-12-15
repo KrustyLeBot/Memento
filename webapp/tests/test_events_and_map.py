@@ -22,7 +22,7 @@ def test_changed_areas_names_each_part_of_the_snapshot():
     after = ((("a.md", 2, 1),), (), (("2026/x.md", 1, 1),), ())
     assert changed_areas(before, after) == ["notes", "agenda"]
     assert changed_areas(None, after) == []
-    assert AREAS == ("notes", "activities", "agenda", "contacts")
+    assert AREAS == ("notes", "activities", "agenda", "contacts", "telework", "portfolio")
 
 
 def test_watcher_publishes_a_change_when_a_sync_writes_a_file(data_dir):

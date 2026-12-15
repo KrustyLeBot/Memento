@@ -18,6 +18,8 @@ class FakeConfig:
     theme = "light"
     last_module = "notes"
     hidden_modules: set[str] = set()
+    portfolio_confidential = False
+    portfolio_range = "1A"
 
 
 @pytest.fixture(scope="module")

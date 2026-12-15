@@ -29,6 +29,8 @@ class FakeConfig:
     theme = "light"
     last_module = "agenda"
     hidden_modules: set[str] = set()
+    portfolio_confidential = False
+    portfolio_range = "1A"
     contacts_first_name_first = False
     agenda_week_start = 0
     agenda_event_zone = False

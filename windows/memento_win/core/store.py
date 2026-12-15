@@ -204,7 +204,15 @@ class Store:
                             for e in os.scandir(self.root / CONTACTS_DIR) if e.is_file() and not e.name.startswith("."))
         except OSError:
             people = []
-        return tuple(files), tuple(acts), tuple(sorted(agenda)), tuple(people)
+        singles = []
+        for sub in ("telework", "portfolio"):  # single-file modules (core/telework.py, core/portfolio.py)
+            try:
+                singles.append(tuple(sorted((e.name, e.stat().st_mtime_ns, e.stat().st_size)
+                                            for e in os.scandir(self.root / sub)
+                                            if e.is_file() and not e.name.startswith("."))))
+            except OSError:
+                singles.append(())
+        return tuple(files), tuple(acts), tuple(sorted(agenda)), tuple(people), *singles
 
     def labels(self) -> list[str]:
         return sorted({lbl for n in self.scan() for lbl in n.labels}, key=fmt.fold)

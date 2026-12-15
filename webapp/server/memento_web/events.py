@@ -3,7 +3,7 @@ and each difference is pushed to every open page as a Server-Sent Event, so a sy
 
 Stream format (GET /api/events):
     event: change
-    data: {"areas": ["notes", "agenda"]}       areas: notes | activities | agenda | contacts
+    data: {"areas": ["notes", "agenda"]}       areas: notes | activities | agenda | contacts | telework | portfolio
 A comment line (`: ping`) goes out every HEARTBEAT seconds: Cloudflare closes a request silent for 100 s.
 A write made through the API calls `poke()`, so the other tabs hear of it without waiting for the next poll.
 Before a change goes out, the warmer (warm.py) re-reads the changed files, so the pages' reloads find them ready.
@@ -19,7 +19,7 @@ from starlette.responses import StreamingResponse
 
 from .errors import ApiError
 
-AREAS = ("notes", "activities", "agenda", "contacts")  # the order of Store.snapshot()'s parts
+AREAS = ("notes", "activities", "agenda", "contacts", "telework", "portfolio")  # the order of Store.snapshot()'s parts
 HEARTBEAT = 20.0
 MAX_STREAMS = 20  # open pages; each holds a connection and a queue
 

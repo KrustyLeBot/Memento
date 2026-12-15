@@ -18,6 +18,8 @@ from . import files, mapview, theme
 from .activities_view import ActivitiesScreen, summary_line
 from .agenda_view import AgendaScreen
 from .contacts_view import ContactsScreen
+from .portfolio_view import PortfolioScreen
+from .telework_view import TeleworkScreen
 from .rail import Rail
 from .editor_view import EditorScreen
 from .list_view import ListScreen
@@ -55,7 +57,10 @@ class MainWindow(QMainWindow):
         self.activities.config = config
         self.agenda = AgendaScreen(config)
         self.contacts = ContactsScreen()
-        for page in (self.list_screen, self.editor, self.settings, self.activities, self.agenda, self.contacts):
+        self.telework = TeleworkScreen()
+        self.portfolio = PortfolioScreen(config)
+        for page in (self.list_screen, self.editor, self.settings, self.activities, self.agenda, self.contacts,
+                     self.telework, self.portfolio):
             self.stack.addWidget(page)
         self.rail = Rail()
         self.rail.set_hidden(config.hidden_modules)
@@ -113,6 +118,11 @@ class MainWindow(QMainWindow):
         self.activities.reveal_file.connect(self.reveal_attachment)
         self.activities.message.connect(self.show_snack)
         self.contacts.message.connect(self.show_snack)
+        self.telework.message.connect(self.show_snack)
+        self.portfolio.message.connect(self.show_snack)
+        self.portfolio.undoable.connect(self.show_snack)
+        self.telework.imported.connect(self._pd_imported)
+        self.portfolio.imported.connect(self._pd_imported)
         self.agenda.message.connect(self.show_snack)
         self.agenda.changed.connect(self.refresh)
         self.agenda.open_note.connect(self.open_note)
@@ -179,7 +189,7 @@ class MainWindow(QMainWindow):
         if key == "activities":
             self.activities.show_list()
         page = {"notes": self.list_screen, "agenda": self.agenda, "activities": self.activities,
-                "contacts": self.contacts}[key]
+                "contacts": self.contacts, "telework": self.telework, "portfolio": self.portfolio}[key]
         self.stack.setCurrentWidget(page)
         self.setWindowTitle(f"Mémento — {self.store.root}")
 
@@ -248,6 +258,8 @@ class MainWindow(QMainWindow):
         self.activities.set_store(store)
         self.agenda.set_store(store)
         self.contacts.set_store(store)
+        self.telework.set_store(store.root)
+        self.portfolio.set_store(store.root)
         if self.watcher.directories():
             self.watcher.removePaths(self.watcher.directories())
         self._arm_watcher()
@@ -259,7 +271,7 @@ class MainWindow(QMainWindow):
         root = str(self.store.root)
         if root not in self.watcher.directories():
             self.watcher.addPath(root)
-        subs = ["activities", "contacts", "agenda"]
+        subs = ["activities", "contacts", "agenda", "telework", "portfolio"]
         agenda = self.store.root / "agenda"
         if agenda.is_dir():
             subs += [f"agenda/{p.name}" for p in agenda.iterdir() if p.is_dir() and not p.name.startswith(".")]
@@ -291,6 +303,13 @@ class MainWindow(QMainWindow):
             f"Dernière : {latest.title} · {summary_line(latest.activity)}" if latest else "Aucune activité pour l'instant")
         self.contacts.refresh()
         self.agenda.refresh(self.notes, acts)
+        self.telework.refresh()
+        self.portfolio.refresh()
+
+    def _pd_imported(self) -> None:
+        self.telework.load()
+        self.portfolio.load()
+        self._arm_watcher()
 
     def _poll_disk(self) -> None:
         snapshot = self.store.snapshot()

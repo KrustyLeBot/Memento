@@ -36,6 +36,8 @@ class FakeConfig:
     agenda_week_start = 0
     agenda_event_zone = False
     agenda_view = "agenda"
+    portfolio_confidential = False
+    portfolio_range = "1A"
 
 
 @pytest.fixture(scope="module")
