@@ -1,12 +1,12 @@
 // @ts-check
 // Live changes from the server (GET /api/events, Server-Sent Events): a sync from the phone, another tab, another
-// device. `onChange(areas => …)` with areas among 'notes' | 'activities' | 'agenda' | 'contacts'. A lost stream is
+// device. `onChange(areas => …)` with areas among 'notes' | 'activities' | 'agenda' | 'contacts' | 'telework' | 'portfolio'. A lost stream is
 // reopened with a growing delay (1 s … 30 s); once back, every subscriber gets all areas (it may have missed
 // something meanwhile).
 import { writable } from 'svelte/store';
 import { auth, lists } from './api.js';
 
-export const AREAS = ['notes', 'activities', 'agenda', 'contacts'];
+export const AREAS = ['notes', 'activities', 'agenda', 'contacts', 'telework', 'portfolio'];
 /** false while the live stream is down (shown discreetly in the shell). */
 export const live = writable(true);
 

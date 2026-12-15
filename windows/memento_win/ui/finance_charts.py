@@ -195,8 +195,11 @@ class LineChart(QWidget):
                 p.setPen(QColor(s.on_surface_variant))
                 p.drawText(QRectF(0, py(t) - 8, left - 6, 16), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, self.y_label(t))
         p.setPen(QColor(s.on_surface_variant))
+        roomy = len(self.x) < 2 or px(self.x[1]) - px(self.x[0]) >= 28  # else only today, +5, +10 and +20
         for v in self.x:
-            p.drawText(QRectF(px(v) - 20, bottom + 4, 40, 16), Qt.AlignmentFlag.AlignCenter, "Auj." if v == 0 else f"+{v:.0f}")
+            if roomy or v % 5 == 0:
+                p.drawText(QRectF(px(v) - 20, bottom + 4, 40, 16), Qt.AlignmentFlag.AlignCenter,
+                           "Auj." if v == 0 else f"+{v:.0f}")
         for label, col, pts, emph in sorted(self.series, key=lambda t: t[3]):
             path = QPainterPath(QPointF(px(self.x[0]), py(pts[0])))
             for i in range(1, len(pts)):
