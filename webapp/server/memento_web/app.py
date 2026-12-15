@@ -27,6 +27,8 @@ from .modules.common import Common
 from .modules.contacts import Contacts
 from .modules.maphost import MapHost
 from .modules.notes import Notes
+from .modules.portfolio import Portfolio
+from .modules.telework import Telework
 from .security import Guard
 from .warm import Warmer
 
@@ -98,6 +100,8 @@ def create_app(config: Config, fetch=None) -> Starlette:
         *agenda.routes(),
         *AgendaIcs(data, agenda).routes(),
         *activities.routes(),
+        *Telework(data).routes(),
+        *Portfolio(data).routes(),
         *maphost.routes(),
     ]
 
