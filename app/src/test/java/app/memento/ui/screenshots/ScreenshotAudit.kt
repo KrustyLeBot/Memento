@@ -475,6 +475,8 @@ class ScreenshotAudit {
             Screen.EVENT_EDIT -> vm.agenda.editor?.let { EventEditorScreen(vm, it) }
             Screen.AGENDA_CALENDARS -> CalendarsScreen(vm)
             Screen.DRAWING -> vm.drawing?.let { app.memento.ui.DrawingScreen(vm, it) }
+            Screen.TELEWORK -> app.memento.ui.TeleworkScreen(vm)
+            Screen.PORTFOLIO -> app.memento.ui.PortfolioScreen(vm)
             Screen.PDF -> Unit
         }
     }
