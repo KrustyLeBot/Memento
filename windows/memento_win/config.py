@@ -81,6 +81,25 @@ class Config:
         self._settings.sync()
 
     @property
+    def portfolio_confidential(self) -> bool:
+        """Portfolio amounts hidden (for a shared screen); a setting of this PC."""
+        return str(self._settings.value("portfolio_confidential", "false")).lower() == "true"
+
+    @portfolio_confidential.setter
+    def portfolio_confidential(self, value: bool) -> None:
+        self._settings.setValue("portfolio_confidential", "true" if value else "false")
+        self._settings.sync()
+
+    @property
+    def portfolio_range(self) -> str:
+        return str(self._settings.value("portfolio_range", "1A"))
+
+    @portfolio_range.setter
+    def portfolio_range(self, value: str) -> None:
+        self._settings.setValue("portfolio_range", value)
+        self._settings.sync()
+
+    @property
     def contacts_first_name_first(self) -> bool:
         """Contacts sorted and grouped by first name ("Prénom d'abord"); a setting of this PC."""
         return str(self._settings.value("contacts_first_name_first", "false")).lower() == "true"

@@ -1,4 +1,5 @@
-"""Left navigation rail between the modules (Notes, Agenda, Activités, Contacts) and the settings."""
+"""Left navigation rail between the modules (Notes, Agenda, Activités, Contacts, Télétravail, Portfolio) and the
+settings."""
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -12,8 +13,10 @@ MODULES = {
     "agenda": ("Agenda", "calendar"),
     "activities": ("Activités", "run"),
     "contacts": ("Contacts", "person"),
+    "telework": ("Télétravail", "home"),
+    "portfolio": ("Portfolio", "wallet"),
 }
-HIDEABLE = ("agenda", "activities", "contacts")
+HIDEABLE = ("agenda", "activities", "contacts", "telework", "portfolio")
 
 
 class Rail(QFrame):

@@ -34,6 +34,9 @@ import app.memento.scan.PdfPages
 import app.memento.activity.ActivityController
 import app.memento.contacts.ContactsController
 import app.memento.agenda.AgendaController
+import app.memento.portfolio.PdImport
+import app.memento.portfolio.PortfolioController
+import app.memento.telework.TeleworkController
 import app.memento.record.Recorder
 import app.memento.ui.ListMemory
 import app.memento.sync.SkipReason
@@ -169,10 +172,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     /** The Télétravail module (telework/telework.json). */
-    val telework = app.memento.telework.TeleworkController(repo, viewModelScope, io, { say(it) }, syncing = { syncing })
+    val telework = TeleworkController(repo, viewModelScope, io, { say(it) }, syncing = { syncing })
 
     /** The Portfolio module (portfolio/portfolio.json, quotes from Yahoo kept on the device). */
-    val portfolio = app.memento.portfolio.PortfolioController(app, repo, settings, viewModelScope, io, { say(it) }, syncing = { syncing })
+    val portfolio = PortfolioController(app, repo, settings, viewModelScope, io, { say(it) }, syncing = { syncing })
 
     /** Neither Portfolio nor Télétravail has a file yet: PersonalDashboard's data can be imported (once). */
     var pdImportAvailable by mutableStateOf(false)
@@ -208,7 +211,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         val p = read("portfolio.json"); val t = read("telework.json")
                         if (p == null && t == null) null else p to t
                     }
-                    texts?.let { app.memento.portfolio.PdImport.run(repo.fs, it.first, it.second) }
+                    texts?.let { PdImport.run(repo.fs, it.first, it.second) }
                 }
             }
             result.onSuccess { r ->
@@ -364,7 +367,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 (repo.fs as? FileFs)?.root?.mkdirs()
                 repo.scan()
                 contacts.scan()
-                pdImportAvailable = app.memento.portfolio.PdImport.available(repo.fs)
+                pdImportAvailable = PdImport.available(repo.fs)
                 withContext(Dispatchers.Main) {
                     // a module already read follows its file when a sync changed it
                     if (telework.data != null) telework.load()

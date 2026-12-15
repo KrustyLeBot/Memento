@@ -22,6 +22,8 @@ class FakeConfig:
     theme = "light"
     last_module = "contacts"
     hidden_modules: set[str] = set()
+    portfolio_confidential = False
+    portfolio_range = "1A"
     contacts_first_name_first = False
 
 
