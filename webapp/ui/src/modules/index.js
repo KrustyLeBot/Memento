@@ -8,8 +8,10 @@ import notes from './notes/index.js';
 import agenda from './agenda/index.js';
 import activities from './activities/index.js';
 import contacts from './contacts/index.js';
+import telework from './telework/index.js';
+import portfolio from './portfolio/index.js';
 
 /** @typedef {{ key: string, label: string, icon: string, hideable: boolean, load: () => Promise<{ default: any }>,
  *   prefetch: () => Promise<any> }} Module */
 /** @type {Module[]} */
-export const MODULES = [notes, agenda, activities, contacts];
+export const MODULES = [notes, agenda, activities, contacts, telework, portfolio];

@@ -183,7 +183,9 @@ fun LineChart(
             drawLine(grid, Offset(left, py(t)), Offset(right, py(t)), strokeWidth = 1f)
             label(measurer, yLabel(t), Offset(left - 6.dp.toPx(), py(t)), axisStyle, alignEnd = true)
         }
-        for (v in x) label(measurer, xLabel(v), Offset(px(v), bottom + 4.dp.toPx()), axisStyle, center = true)
+        // On a narrow screen (the folded cover) the first years crowd: only today, +5, +10 and +20 then.
+        val roomy = x.size < 2 || px(x[1]) - px(x[0]) >= 28.dp.toPx()
+        for (v in x) if (roomy || v % 5.0 == 0.0) label(measurer, xLabel(v), Offset(px(v), bottom + 4.dp.toPx()), axisStyle, center = true)
         for (s in series.sortedBy { it.emphasized }) {
             val path = Path()
             s.points.forEachIndexed { i, v -> if (i == 0) path.moveTo(px(x[i]), py(v)) else path.lineTo(px(x[i]), py(v)) }

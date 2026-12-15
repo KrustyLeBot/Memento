@@ -19,6 +19,8 @@ Mémento/
 ├── activities/            # the "Activités" folder: one note per activity, kept out of the regular list
 ├── agenda/                # events, one note each, in a folder per year; agenda/calendars.json
 ├── contacts/              # the "Contacts" module: one note per contact, kept out of the regular list
+├── telework/telework.json # the "Télétravail" module
+├── portfolio/portfolio.json # the "Portfolio" module
 └── drawings/
 ```
 
@@ -470,11 +472,42 @@ sync → Contacts off *(verify)*, and only after keeping a fresh vCard, delete t
 Contacts that only exist on the phone: in the phone's contacts app, menu → manage contacts → import/export → export
 to a `.vcf` file *(verify, the path differs by manufacturer)*; the same import applies.
 
+## Télétravail and Portfolio
+
+Two modules taken over from PersonalDashboard (its "Marche" tab was left out), rewritten natively on the three
+clients over the same two files, in PersonalDashboard's own JSON format:
+
+- `telework/telework.json`: `remote_days` (the default remote weekdays, 0 = Sunday) and `overrides`
+  (`"YYYY-MM-DD": {"am": "remote" | "office" | "leave" | "", "pm": …}`). The year's share of remote work is counted
+  by half-days against the 40 % threshold, with the holidays of the canton of Geneva (Jeûne genevois included).
+- `portfolio/portfolio.json`: `assets` (immobilier, fond_euro, livret, bourse, crypto, structure, dette; stock and
+  crypto accounts hold `holdings` of ticker × shares, a loan holds `dette`), `ticker_categories` and
+  `projection_rates` (rates typed on an account, CAGRs computed per stock category with the user's override kept).
+  Unknown keys are kept.
+- Quotes and histories come from Yahoo Finance and are a cache of each device (Android: app files; Windows: the
+  local app data; web: `/config/cache`), never synced. They refresh once per calendar day, or on demand.
+- A file that cannot be parsed is retried once (a sync may be replacing it), then reported and never written.
+  A write refuses to replace a version it has not read: the data is reloaded and the user redoes the change.
+- Valuation, projection (1–10 and 20 years, yearly compounding, loans following their schedule, crypto flat) and
+  history are implemented twice, in Kotlin (`app/.../portfolio`, `app/.../telework`) and in Python
+  (`windows/memento_win/core/portfolio.py`, `projection.py`, `market.py`, `telework.py`, also used by the web
+  server). Both are tested against `testdata/portfolio/expected.json`, which was computed by PersonalDashboard's
+  own code on the same files, so the three clients and PersonalDashboard agree to the cent.
+
+**Importing PersonalDashboard's data** is offered only while neither file exists, so it can never overwrite
+anything: on the phone (Portfolio menu → Importer depuis PersonalDashboard) it reads `Documents/PersonalDashboard`
+(or asks for the two files when that folder is out of reach); on Windows it asks for the folder; on the web it
+uploads `portfolio.json` and `telework.json`. Both files are normalised through the same parser, then written.
+
+**Layouts** follow the window width, not the device: on the phone a bottom bar with four modules and "Plus" up to
+600 dp, a navigation rail beyond (the Fold unfolded, in portrait and landscape); Portfolio puts the accounts beside
+the charts from 720 dp. Windows and the web switch to one column when the window is narrow.
+
 ## Status
 
 Implemented on both platforms: notes (checklists, colours, pin, labels, search, scans, drawings, attachments),
 activities (FIT/GPX import, analysis, 3D/2D map), agenda (views, recurrence, time zones, ICS import/export),
-contacts (vCard import/export, duplicates). Android only: activity recording with route following and offline
+contacts (vCard import/export, duplicates), Télétravail, Portfolio (split, projection, stock history). Android only: activity recording with route following and offline
 maps, agenda reminders and widgets, the contacts mirror into the phone. Self-update on both.
 
 ## Windows client
