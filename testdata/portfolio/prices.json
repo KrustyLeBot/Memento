@@ -1,0 +1,5 @@
+{"ticker_prices": {"CW8.PA": {"price": 545.2, "currency": "EUR", "day_open": 540.0},
+  "WPEA.PA": {"price": 5.61, "currency": "EUR", "day_open": 5.65},
+  "AIR.PA": {"price": 171.4, "currency": "EUR", "day_open": 0},
+  "BTC-EUR": {"price": 92000, "currency": "EUR", "day_open": 91000}},
+ "last_refresh": "2026-12-15T08:00:00.000Z"}

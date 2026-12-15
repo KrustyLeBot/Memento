@@ -1,0 +1,6 @@
+{"remote_days": [4, 5], "overrides": {
+  "2026-03-02": {"am": "leave", "pm": "leave"},
+  "2026-03-03": {"am": "remote", "pm": ""},
+  "2026-03-05": {"am": "office", "pm": "office"},
+  "2026-04-06": {"am": "remote", "pm": "remote"},
+  "2026-12-24": {"am": "leave", "pm": "remote"}}}

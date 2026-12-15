@@ -1,0 +1,22 @@
+{
+  "assets": [
+    {"id": 1, "type": "immobilier", "name": "Appartement", "value": 250000, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z", "holdings": []},
+    {"id": 2, "type": "livret", "name": "Livret A", "value": 22950, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z", "holdings": []},
+    {"id": 3, "type": "bourse", "name": "PEA", "value": 0, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z",
+     "holdings": [{"ticker": "CW8.PA", "shares": 12}, {"ticker": "WPEA.PA", "shares": 300}, {"ticker": "AIR.PA", "shares": 10}]},
+    {"id": 4, "type": "bourse", "name": "CTO", "value": 0, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z",
+     "holdings": [{"ticker": "CW8.PA", "shares": 3}]},
+    {"id": 5, "type": "crypto", "name": "Ledger", "value": 0, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z",
+     "holdings": [{"ticker": "BTC-EUR", "shares": 0.05}]},
+    {"id": 6, "type": "dette", "name": "Prêt immobilier", "value": 0, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z", "holdings": [],
+     "dette": {"start_date": "2024-05-01", "duration_months": 240, "taeg": 3.5, "amount_borrowed": 200000}},
+    {"id": 7, "type": "fond_euro", "name": "Assurance vie", "value": 40000, "created_at": "2024-01-02T10:00:00Z", "updated_at": "2024-01-02T10:00:00Z", "holdings": [], "note": "kept"}
+  ],
+  "ticker_categories": {"CW8.PA": "MSCI World", "WPEA.PA": "MSCI World"},
+  "projection_rates": [
+    {"key": "category_msci_world", "label": "MSCI World (14 ans)", "rate": 8.12, "source_url": "https://finance.yahoo.com/quote/CW8.PA/history/", "rate_override": null},
+    {"key": "ticker_AIR.PA", "label": "AIR.PA (20 ans)", "rate": 11.3, "source_url": "", "rate_override": 6},
+    {"key": "livret_2", "label": "Livret A", "rate": 0, "source_url": "", "rate_override": 2.4},
+    {"key": "fond_euro_7", "label": "Assurance vie", "rate": 2.5, "source_url": "", "rate_override": null}
+  ]
+}
