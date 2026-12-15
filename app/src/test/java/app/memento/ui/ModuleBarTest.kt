@@ -1,26 +1,29 @@
 package app.memento.ui
 
-import app.memento.Module
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The bottom bar of a narrow window (the Fold folded): five entries at most, the current module always in it. */
+/** The bottom bar of a narrow window (the Fold folded): every entry, in a fixed order, fitted to the width. */
 class ModuleBarTest {
-    @Test fun fewModulesAllShown() {
-        val few = listOf(Module.NOTES, Module.AGENDA, Module.CONTACTS)
-        assertEquals(few to emptyList<Module>(), barModules(few, Module.NOTES))
+    @Test fun roomyWidthShowsFullLabels() {
+        val fit = barFit(5, 412f)
+        assertFalse(fit.scrolls)
+        assertFalse(fit.compactLabels)
     }
 
-    @Test fun overflowGoesToMore() {
-        val all = Module.entries.toList()
-        val (shown, more) = barModules(all, Module.NOTES)
-        assertEquals(listOf(Module.NOTES, Module.AGENDA, Module.ACTIVITIES, Module.CONTACTS), shown)
-        assertEquals(listOf(Module.TELEWORK, Module.PORTFOLIO), more)
+    @Test fun coverScreenFitsEveryEntry() {
+        // six modules and Réglages on a folded cover screen
+        val fit = barFit(7, 360f)
+        assertFalse(fit.scrolls)
+        assertTrue(fit.compactLabels)
+        assertEquals(360f / 7, fit.itemWidth, 0.01f)
     }
 
-    @Test fun currentModuleTakesTheLastSlot() {
-        val (shown, more) = barModules(Module.entries.toList(), Module.PORTFOLIO)
-        assertEquals(listOf(Module.NOTES, Module.AGENDA, Module.ACTIVITIES, Module.PORTFOLIO), shown)
-        assertEquals(listOf(Module.CONTACTS, Module.TELEWORK), more)
+    @Test fun tooManyEntriesScrollSideways() {
+        val fit = barFit(9, 360f)
+        assertTrue(fit.scrolls)
+        assertEquals(56f, fit.itemWidth, 0.01f)
     }
 }

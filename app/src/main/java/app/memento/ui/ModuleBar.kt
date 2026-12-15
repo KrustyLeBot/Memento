@@ -1,11 +1,22 @@
 package app.memento.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -13,29 +24,28 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HomeWork
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.memento.Module
 
 val Module.icon: ImageVector
@@ -48,79 +58,85 @@ val Module.icon: ImageVector
         Module.PORTFOLIO -> Icons.Default.AccountBalanceWallet
     }
 
-/** Entries of the bottom bar on a narrow screen: five at most, the settings last, the rest under "Plus". */
-private const val BAR_SLOTS = 5
+/** How the bottom bar lays out its entries in a given width: always all of them, always in the same order. */
+data class BarFit(val itemWidth: Float, val scrolls: Boolean, val compactLabels: Boolean)
+
+private const val ROOMY_ITEM = 64f
+private const val MIN_ITEM = 48f
+private const val SCROLL_ITEM = 56f
 
 /**
- * The modules shown in the bar when they do not all fit: the first ones, the current module always among them, the
- * others (and the settings) in the "Plus" sheet. Pure, so the folded Fold's narrow cover screen is tested.
+ * Every entry (the modules, then Réglages) shares the width; labels get smaller below 64 dp a slot, and only below
+ * 48 dp (more modules than a folded cover screen can hold) does the bar scroll sideways, its order still fixed.
+ * Pure, so the folded Fold's narrow cover screen is tested.
  */
-fun barModules(modules: List<Module>, current: Module?): Pair<List<Module>, List<Module>> {
-    if (modules.size < BAR_SLOTS) return modules to emptyList()
-    val shown = modules.take(BAR_SLOTS - 1).toMutableList()
-    if (current != null && current !in shown) shown[shown.size - 1] = current
-    return shown to modules.filter { it !in shown }
+fun barFit(entries: Int, widthDp: Float): BarFit {
+    val slot = widthDp / entries.coerceAtLeast(1)
+    return when {
+        slot >= ROOMY_ITEM -> BarFit(slot, scrolls = false, compactLabels = false)
+        slot >= MIN_ITEM -> BarFit(slot, scrolls = false, compactLabels = true)
+        else -> BarFit(SCROLL_ITEM, scrolls = true, compactLabels = true)
+    }
 }
 
 /**
- * Bottom bar between the modules, shown on the home screen of each module and on the settings ([current] null).
- * With more modules than slots, the last entry, "Plus", opens a sheet with the others and the settings.
+ * Bottom bar between the modules, shown on the home screen of each module and on the settings ([current] null):
+ * every module in the order of the settings, then Réglages; tapping one never moves the others.
  */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun ModuleBar(modules: List<Module>, current: Module?, onSelect: (Module) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    val (shown, more) = barModules(modules, current)
-    var sheet by remember { mutableStateOf(false) }
-    NavigationBar(modifier) {
-        shown.forEach { m ->
-            NavigationBarItem(
-                selected = m == current,
-                onClick = { if (m != current) onSelect(m) },
-                icon = { Icon(m.icon, null) },
-                label = { BarLabel(m.label) },
-            )
-        }
-        if (more.isEmpty()) {
-            NavigationBarItem(
-                selected = current == null,
-                onClick = { if (current != null) onSettings() },
-                icon = { Icon(Icons.Default.Settings, null) },
-                label = { BarLabel("Réglages") },
-            )
-        } else {
-            NavigationBarItem(
-                selected = current == null,
-                onClick = { sheet = true },
-                icon = { Icon(Icons.Default.MoreHoriz, null) },
-                label = { BarLabel("Plus") },
-            )
-        }
-    }
-    if (sheet) {
-        val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { sheet = false }, sheetState = state) {
-            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
-                val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                more.forEach { m ->
-                    ListItem(
-                        headlineContent = { Text(m.label) },
-                        leadingContent = { Icon(m.icon, null) },
-                        colors = colors,
-                        modifier = Modifier.fillMaxWidth().clickableRow { sheet = false; onSelect(m) },
-                    )
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp) {
+        BoxWithConstraints(Modifier.navigationBarsPadding().padding(horizontal = 4.dp)) {
+            val fit = barFit(modules.size + 1, maxWidth.value)
+            val scroll = rememberScrollState()
+            Row(
+                Modifier.fillMaxWidth().height(72.dp).then(if (fit.scrolls) Modifier.horizontalScroll(scroll) else Modifier),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val item = Modifier.width(fit.itemWidth.dp)
+                modules.forEach { m ->
+                    BarItem(m.icon, m.label, m == current, fit.compactLabels, item) { if (m != current) onSelect(m) }
                 }
-                ListItem(
-                    headlineContent = { Text("Réglages") },
-                    leadingContent = { Icon(Icons.Default.Settings, null) },
-                    colors = colors,
-                    modifier = Modifier.fillMaxWidth().clickableRow { sheet = false; if (current != null) onSettings() },
-                )
+                BarItem(Icons.Default.Settings, "Réglages", current == null, fit.compactLabels, item) { if (current != null) onSettings() }
+            }
+            if (fit.scrolls) {
+                // keeps the current entry in view; the order itself never changes
+                val index = if (current == null) modules.size else modules.indexOf(current)
+                val px = with(LocalDensity.current) { (fit.itemWidth.dp * index).roundToPx() }
+                LaunchedEffect(index) { scroll.animateScrollTo((px - scroll.viewportSize / 2).coerceAtLeast(0)) }
             }
         }
     }
 }
 
-private fun Modifier.clickableRow(onClick: () -> Unit) = clickable(onClick = onClick)
+@Composable
+private fun BarItem(icon: ImageVector, label: String, selected: Boolean, compact: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier.fillMaxHeight().selectable(selected = selected, role = Role.Tab, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.width(if (compact) 44.dp else 56.dp).height(30.dp).clip(RoundedCornerShape(15.dp))
+                .background(if (selected) colors.secondaryContainer else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            label, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = if (compact) 10.sp else 11.sp, letterSpacing = if (compact) 0.sp else 0.3.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 1.dp),
+        )
+    }
+}
+
 
 /** Wide screens (the Fold unfolded, a tablet, landscape): every module in a rail on the left, the settings at its foot. */
 @Composable

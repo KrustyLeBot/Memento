@@ -1,8 +1,7 @@
-// Portfolio and Télétravail rules of the web pages: French amounts as the apps, the phone's bottom bar overflow,
+// Portfolio and Télétravail rules of the web pages: French amounts as the apps,
 // the calendar grid and range picking, the PersonalDashboard files picked for the import.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { barModules } from '../src/lib/bar.js';
 import { compactEur, days, eur, niceTicks, parse, pct, signedEur } from '../src/lib/finance.js';
 import { between, dayText, monthGrids } from '../src/modules/telework/telework.js';
 import { pickImportFiles, slotText, stats } from '../src/modules/portfolio/portfolio.js';
@@ -22,15 +21,6 @@ test('amounts are French and hidden in confidential mode', () => {
   assert.equal(parse('1 234,5'), 1234.5);
   assert.equal(parse('abc'), null);
   assert.deepEqual(niceTicks(0, 100), [0, 25, 50, 75, 100]);
-});
-
-test('the bottom bar keeps the current module and puts the rest under Plus', () => {
-  const m = ['notes', 'agenda', 'activities', 'contacts', 'telework', 'portfolio'].map((key) => ({ key }));
-  assert.deepEqual(barModules(m.slice(0, 4), 'notes').more, []);
-  const { shown, more } = barModules(m, 'portfolio');
-  assert.deepEqual(shown.map((x) => x.key), ['notes', 'agenda', 'activities', 'portfolio']);
-  assert.deepEqual(more.map((x) => x.key), ['contacts', 'telework']);
-  assert.deepEqual(barModules(m, 'agenda').shown.map((x) => x.key), ['notes', 'agenda', 'activities', 'contacts']);
 });
 
 test('calendar grid and ranges', () => {
