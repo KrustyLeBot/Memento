@@ -79,6 +79,16 @@ class Settings(context: Context) {
         get() = prefs.getStringSet("hidden_modules", emptySet()).orEmpty().mapNotNull { Module.of(it) }.toSet()
         set(v) = prefs.edit().putStringSet("hidden_modules", v.map { it.key }.toSet()).apply()
 
+    /** Portfolio amounts hidden on this device (a phone shown to others), as PersonalDashboard's "Confidentiel". */
+    var portfolioConfidential: Boolean
+        get() = prefs.getBoolean("portfolio_confidential", false)
+        set(v) = prefs.edit().putBoolean("portfolio_confidential", v).apply()
+
+    /** The last history range of the portfolio (1S, 1M, 3M, 1A, 5A). */
+    var portfolioRange: String
+        get() = prefs.getString("portfolio_range", "1M") ?: "1M"
+        set(v) = prefs.edit().putString("portfolio_range", v).apply()
+
     /** The user declined the import from a former folder: do not ask again. */
     var legacyImportDismissed: Boolean
         get() = prefs.getBoolean("legacy_import_dismissed", false)

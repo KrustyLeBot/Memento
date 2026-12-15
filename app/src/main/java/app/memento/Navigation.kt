@@ -2,7 +2,7 @@ package app.memento
 
 enum class Screen {
     LIST, EDITOR, SETTINGS, PDF, ACTIVITIES, ACTIVITY, RECORD, DRAWING, AGENDA, CONTACTS, CONTACT, CONTACT_EDIT, CONTACT_DUPLICATES,
-    EVENT, EVENT_EDIT, AGENDA_CALENDARS,
+    EVENT, EVENT_EDIT, AGENDA_CALENDARS, TELEWORK, PORTFOLIO,
 }
 
 /** Screens that carry the bottom bar: the home screen of each module. */
@@ -12,6 +12,8 @@ val Screen.module: Module?
         Screen.AGENDA -> Module.AGENDA
         Screen.ACTIVITIES -> Module.ACTIVITIES
         Screen.CONTACTS -> Module.CONTACTS
+        Screen.TELEWORK -> Module.TELEWORK
+        Screen.PORTFOLIO -> Module.PORTFOLIO
         else -> null
     }
 
@@ -22,6 +24,8 @@ val Screen.home: Screen?
         Screen.ACTIVITIES, Screen.ACTIVITY, Screen.RECORD -> Screen.ACTIVITIES
         Screen.AGENDA, Screen.EVENT, Screen.EVENT_EDIT, Screen.AGENDA_CALENDARS -> Screen.AGENDA
         Screen.CONTACTS, Screen.CONTACT, Screen.CONTACT_EDIT, Screen.CONTACT_DUPLICATES -> Screen.CONTACTS
+        Screen.TELEWORK -> Screen.TELEWORK
+        Screen.PORTFOLIO -> Screen.PORTFOLIO
         Screen.SETTINGS -> null
     }
 

@@ -168,6 +168,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         syncing = { syncing },
     )
 
+    /** The Télétravail module (telework/telework.json). */
+    val telework = app.memento.telework.TeleworkController(repo, viewModelScope, io, { say(it) }, syncing = { syncing })
+
+    /** The Portfolio module (portfolio/portfolio.json, quotes from Yahoo kept on the device). */
+    val portfolio = app.memento.portfolio.PortfolioController(app, repo, settings, viewModelScope, io, { say(it) }, syncing = { syncing })
+
+    /** Neither Portfolio nor Télétravail has a file yet: PersonalDashboard's data can be imported (once). */
+    var pdImportAvailable by mutableStateOf(false)
+        private set
+
+    /**
+     * Imports PersonalDashboard's portfolio.json and telework.json: from [uris] (files picked by the user), else from
+     * its folder `Documents/PersonalDashboard`; when that folder cannot be read, [onFolderMissing] lets the screen
+     * offer to pick the files.
+     */
+    fun importPersonalDashboard(uris: List<Uri>? = null, onFolderMissing: () -> Unit = {}) {
+        if (syncing) { say(Snack("Synchronisation en cours : réessaie dans quelques secondes")); return }
+        viewModelScope.launch {
+            val result = withContext(io) {
+                runCatching {
+                    val texts: Pair<String?, String?>? = if (uris != null) {
+                        val cr = getApplication<Application>().contentResolver
+                        var p: String? = null; var t: String? = null
+                        for (u in uris) {
+                            val text = cr.openInputStream(u)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: continue
+                            val name = (androidx.documentfile.provider.DocumentFile.fromSingleUri(getApplication(), u)?.name ?: u.lastPathSegment ?: "").lowercase()
+                            when {
+                                "telework" in name -> t = text
+                                "portfolio" in name -> p = text
+                                "remote_days" in text -> t = text
+                                "assets" in text -> p = text
+                            }
+                        }
+                        p to t
+                    } else {
+                        val dir = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "PersonalDashboard")
+                        fun read(n: String) = runCatching { java.io.File(dir, n).takeIf { it.isFile }?.readText() }.getOrNull()
+                        val p = read("portfolio.json"); val t = read("telework.json")
+                        if (p == null && t == null) null else p to t
+                    }
+                    texts?.let { app.memento.portfolio.PdImport.run(repo.fs, it.first, it.second) }
+                }
+            }
+            result.onSuccess { r ->
+                if (r == null) { onFolderMissing(); return@onSuccess }
+                say(Snack("Importé : ${r.assets} actif${if (r.assets > 1) "s" else ""}, ${r.overrides} jour${if (r.overrides > 1) "s" else ""} de télétravail modifié${if (r.overrides > 1) "s" else ""}"))
+                pdImportAvailable = false
+                portfolio.load(force = true)
+                telework.load(force = true)
+            }.onFailure { say(Snack(it.message ?: "Import impossible")) }
+        }
+    }
+
     /** Back to the screen the current one was opened from, else to its module root. */
     fun goBack() {
         val fallback = shown.home ?: rootOf(settings.lastModule.takeUnless { it in hiddenModules } ?: Module.NOTES)
@@ -311,6 +364,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 (repo.fs as? FileFs)?.root?.mkdirs()
                 repo.scan()
                 contacts.scan()
+                pdImportAvailable = app.memento.portfolio.PdImport.available(repo.fs)
+                withContext(Dispatchers.Main) {
+                    // a module already read follows its file when a sync changed it
+                    if (telework.data != null) telework.load()
+                    if (portfolio.portfolio != null) portfolio.load()
+                }
                 storageLabel = repo.fs.describe()
             }
         }
@@ -588,6 +647,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Module.AGENDA -> Screen.AGENDA
         Module.ACTIVITIES -> Screen.ACTIVITIES
         Module.CONTACTS -> Screen.CONTACTS
+        Module.TELEWORK -> Screen.TELEWORK
+        Module.PORTFOLIO -> Screen.PORTFOLIO
     }
 
     fun openModule(m: Module) {
@@ -683,7 +744,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         when (screen) {
             Screen.EDITOR -> closeEditor()
             Screen.SETTINGS, Screen.AGENDA_CALENDARS, Screen.RECORD -> goBack()
-            Screen.ACTIVITIES, Screen.AGENDA, Screen.CONTACTS -> openModule(Module.NOTES)
+            Screen.ACTIVITIES, Screen.AGENDA, Screen.CONTACTS, Screen.TELEWORK, Screen.PORTFOLIO -> openModule(Module.NOTES)
             Screen.ACTIVITY -> { activities.close(); goBack() }
             Screen.EVENT -> agenda.closeDetail()
             Screen.EVENT_EDIT -> agenda.cancelEditor()

@@ -2,6 +2,12 @@ package app.memento.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -43,6 +49,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import app.memento.MainViewModel
 import app.memento.Module
 import app.memento.Screen
@@ -79,6 +86,9 @@ fun Modifier.liftAboveSnackbar(): Modifier = composed {
     padding(bottom = lift)
 }
 
+/** From this window width the modules sit in a rail on the left instead of the bottom bar (Material's medium width). */
+val RAIL_MIN_WIDTH = 600.dp
+
 /**
  * The app's frame: the screens, the module bar on the module roots and the settings, and the one snackbar of the
  * app drawn over all of them. [screens] draws the current screen.
@@ -96,13 +106,25 @@ fun AppFrame(vm: MainViewModel, screens: @Composable () -> Unit) {
                 val ime = WindowInsets.ime
                 val density = LocalDensity.current
                 val typing by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-                Column(Modifier.fillMaxSize().imePadding()) {
-                    // The bar takes the navigation-bar inset; screens above must not pad for it again.
-                    Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { screens() }
-                    // a hidden module opened by a widget or a notification shows in the bar while it is open
-                    val modules = Module.entries.filter { it !in vm.hiddenModules || it == module }
-                    if (!typing) {
-                        ModuleBar(modules, module, onSelect = { vm.openModule(it) }, onSettings = { vm.openSettings() }, Modifier.snackbarAnchor())
+                // a hidden module opened by a widget or a notification shows in the bar while it is open
+                val modules = Module.entries.filter { it !in vm.hiddenModules || it == module }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // The window's own width, not the device: the Fold folded (cover screen), unfolded in portrait or
+                    // in landscape, split screen and a tablet each get the layout their width allows.
+                    if (maxWidth >= RAIL_MIN_WIDTH) {
+                        Row(Modifier.fillMaxSize().imePadding()) {
+                            ModuleRail(modules, module, onSelect = { vm.openModule(it) }, onSettings = { vm.openSettings() })
+                            // the rail takes the start insets (cutout, navigation bar in landscape)
+                            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start))) { screens() }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize().imePadding()) {
+                            // The bar takes the navigation-bar inset; screens above must not pad for it again.
+                            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { screens() }
+                            if (!typing) {
+                                ModuleBar(modules, module, onSelect = { vm.openModule(it) }, onSettings = { vm.openSettings() }, Modifier.snackbarAnchor())
+                            }
+                        }
                     }
                 }
             } else {
