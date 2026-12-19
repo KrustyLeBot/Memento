@@ -304,6 +304,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onResume() {
+        updates.checkOnOpen() // also before storage access: an update must stay possible
         val ready = checkStorageReady()
         if (ready != storageReady) storageReady = ready
         if (ready) {

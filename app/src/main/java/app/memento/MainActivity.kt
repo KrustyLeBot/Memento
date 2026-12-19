@@ -180,7 +180,6 @@ class MainActivity : ComponentActivity() {
             owner.lifecycle.addObserver(observer)
             onDispose { owner.lifecycle.removeObserver(observer) }
         }
-        LaunchedEffect(Unit) { vm.updates.checkOnOpen() }
         LaunchedEffect(vm.contacts.finishRequested) {
             if (!vm.contacts.finishRequested) return@LaunchedEffect
             vm.contacts.finishRequested = false

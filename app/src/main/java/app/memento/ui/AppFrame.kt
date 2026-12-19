@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -55,6 +56,7 @@ import app.memento.Module
 import app.memento.Screen
 import app.memento.SnackQueue
 import app.memento.module
+import app.memento.suite.UpdateBanner
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -115,12 +117,12 @@ fun AppFrame(vm: MainViewModel, screens: @Composable () -> Unit) {
                         Row(Modifier.fillMaxSize().imePadding()) {
                             ModuleRail(modules, module, onSelect = { vm.openModule(it) }, onSettings = { vm.openSettings() })
                             // the rail takes the start insets (cutout, navigation bar in landscape)
-                            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start))) { screens() }
+                            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start))) { WithUpdateBanner(vm, screens) }
                         }
                     } else {
                         Column(Modifier.fillMaxSize().imePadding()) {
                             // The bar takes the navigation-bar inset; screens above must not pad for it again.
-                            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { screens() }
+                            Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { WithUpdateBanner(vm, screens) }
                             if (!typing) {
                                 ModuleBar(modules, module, onSelect = { vm.openModule(it) }, onSettings = { vm.openSettings() }, Modifier.snackbarAnchor())
                             }
@@ -132,6 +134,20 @@ fun AppFrame(vm: MainViewModel, screens: @Composable () -> Unit) {
             }
             AppSnackbar(vm.snacks, placement)
         }
+    }
+}
+
+/**
+ * The update banner at the very top of every module and of Paramètres, above the screen's own top bar,
+ * as in Grimoire and Synchrotron. While it shows it takes the status-bar inset, so the screen below
+ * does not pad for it again.
+ */
+@Composable
+private fun WithUpdateBanner(vm: MainViewModel, screens: @Composable () -> Unit) {
+    val shown = vm.updates.showBanner
+    Column(Modifier.fillMaxSize()) {
+        if (shown) UpdateBanner(vm.updates, Modifier.windowInsetsPadding(WindowInsets.statusBars))
+        Box(Modifier.weight(1f).then(if (shown) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) { screens() }
     }
 }
 

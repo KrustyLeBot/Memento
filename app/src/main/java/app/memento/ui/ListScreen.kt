@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.sp
 import app.memento.MainViewModel
 import app.memento.Note
 import app.memento.suite.SuiteBanner
-import app.memento.suite.UpdateBanner
 import androidx.compose.material.icons.filled.Sync
 import app.memento.fold
 
@@ -165,7 +164,6 @@ fun ListScreen(vm: MainViewModel, onScan: () -> Unit) {
             if (vm.syncing) {
                 SuiteBanner("Notes en lecture seule le temps de la synchro.", title = "Synchronisation", icon = Icons.Default.Sync, progress = -1f)
             } else vm.syncNotice?.let { SuiteBanner(it) }
-            UpdateBanner(vm.updates)
 
             if (vm.query.isBlank() && vm.labelFilter == null) RecordingEntry(vm)
 

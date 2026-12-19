@@ -57,11 +57,18 @@ class SuiteUpdates(
         updater.cleanup()
     }
 
-    /** Quiet check when the app opens (at most once an hour); failures stay silent. */
+    /** Whether this run of the app has asked already: a cold start always asks. */
+    private var askedThisRun = false
+
+    /**
+     * Quiet check when the app opens: always at start, then at most every few minutes when it comes
+     * back to the front (builds can follow each other within the hour); failures stay silent.
+     */
     fun checkOnOpen() {
         val now = System.currentTimeMillis()
         val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Ready
-        if (busy || now - prefs.getLong(KEY_CHECKED, 0) < HOUR_MS) return
+        if (busy || (askedThisRun && now - prefs.getLong(KEY_CHECKED, 0) < RECHECK_MS)) return
+        askedThisRun = true
         run(quiet = true)
     }
 
@@ -153,6 +160,6 @@ class SuiteUpdates(
     private companion object {
         const val KEY_CHECKED = "last_check"
         const val KEY_LATER = "later_build"
-        const val HOUR_MS = 60 * 60 * 1000L
+        const val RECHECK_MS = 10 * 60 * 1000L
     }
 }
