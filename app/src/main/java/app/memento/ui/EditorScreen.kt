@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -114,7 +115,7 @@ import kotlinx.coroutines.flow.debounce
 
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
 @Composable
-fun EditorScreen(vm: MainViewModel, ed: EditorState) {
+fun EditorScreen(vm: MainViewModel, ed: EditorState, onScan: () -> Unit) {
     val context = LocalContext.current
     val bg = noteBackground(ed.color)
     val fg = noteForeground(ed.color)
@@ -239,6 +240,12 @@ fun EditorScreen(vm: MainViewModel, ed: EditorState) {
                                     text = { Text("Fichier") },
                                     leadingIcon = { Icon(Icons.Default.Folder, null) },
                                     onClick = { showAttach = false; pickFiles.launch(arrayOf("*/*")) },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Scanner un document") },
+                                    leadingIcon = { Icon(Icons.Default.DocumentScanner, null) },
+                                    enabled = !vm.attaching,
+                                    onClick = { showAttach = false; onScan() },
                                 )
                             }
                         }

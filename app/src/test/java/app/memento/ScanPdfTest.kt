@@ -54,4 +54,8 @@ class ScanPdfTest {
         val pdf = String(ScanPdf.build(listOf(ScanPdf.readJpeg(fakeJpeg(1131, 1600))), ScanFormat.LETTER), Charsets.ISO_8859_1)
         assertTrue(pdf.contains("/MediaBox [0 0 612 792]"))
     }
+
+    @Test fun fileNameIsSortableAndSafe() {
+        assertEquals("Scan 2027-01-31 14h05.pdf", ScanPdf.fileName(java.time.LocalDateTime.of(2027, 1, 31, 14, 5, 59)))
+    }
 }

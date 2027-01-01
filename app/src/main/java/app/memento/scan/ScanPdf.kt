@@ -51,6 +51,10 @@ object ScanPdf {
         return if (toLetter < toA4 && toLetter < 0.05) PageFormat.LETTER else PageFormat.A4
     }
 
+    /** `Scan 2027-01-31 14h05.pdf`: sorts by date, and no character a file system refuses. */
+    fun fileName(at: java.time.LocalDateTime): String =
+        "Scan " + at.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH'h'mm", java.util.Locale.ROOT)) + ".pdf"
+
     fun build(pages: List<Jpeg>, setting: ScanFormat): ByteArray {
         require(pages.isNotEmpty())
         val out = ByteArrayOutputStream()

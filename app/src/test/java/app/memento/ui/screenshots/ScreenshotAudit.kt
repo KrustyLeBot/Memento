@@ -461,7 +461,7 @@ class ScreenshotAudit {
     private fun Screens(vm: MainViewModel) {
         when (vm.screen) {
             Screen.LIST -> ListScreen(vm, onScan = {})
-            Screen.EDITOR -> vm.editor?.let { EditorScreen(vm, it) }
+            Screen.EDITOR -> vm.editor?.let { EditorScreen(vm, it, onScan = {}) }
             Screen.SETTINGS -> SettingsScreen(vm, onPickFolder = {})
             Screen.ACTIVITIES -> ActivitiesScreen(vm)
             Screen.ACTIVITY -> vm.activities.detail?.let { ActivityDetailScreen(vm, it) }

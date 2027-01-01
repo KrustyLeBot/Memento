@@ -24,7 +24,10 @@ Mémento/
 └── drawings/
 ```
 
-- A scan is a normal note whose frontmatter has `pdf: attachments/<name>.pdf`; the Android app creates it
+- A scan made from the notes list becomes either a note or just a PDF in the phone's Download folder (asked
+  after scanning; the latter never touches the notes folder). Inside a note, paperclip > "Scanner un document"
+  adds the scan to that note as an attached PDF.
+- A scan note is a normal note whose frontmatter has `pdf: attachments/<name>.pdf`; the Android app creates it
   with Google's document scanner (automatic page corners, several pages) and fits each page on A4 or
   US Letter (guessed from the page shape, or fixed in the settings), compressed for a fast sync.
 - Files attached to a note (photos, videos, any document) are copied to `attachments/<name>-<id6>.<ext>` and

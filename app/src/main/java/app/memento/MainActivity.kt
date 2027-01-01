@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
         scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
                 val pages = GmsDocumentScanningResult.fromActivityResultIntent(result.data)?.pages.orEmpty()
-                vm.saveScan(pages.map { it.imageUri })
+                vm.onScanned(pages.map { it.imageUri })
             }
         }
 
@@ -212,6 +212,7 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 LegacyImportDialog(vm)
+                app.memento.ui.ScanChoiceDialog(vm)
                 app.memento.ui.ContactRequestDialogs(vm)
                 app.memento.ui.AppFrame(vm) { Screens() }
             }
@@ -222,7 +223,7 @@ class MainActivity : ComponentActivity() {
     private fun Screens() {
         when (vm.screen) {
             Screen.LIST -> ListScreen(vm, onScan = { startScan { scanner?.launch(it) } })
-            Screen.EDITOR -> vm.editor?.let { EditorScreen(vm, it) }
+            Screen.EDITOR -> vm.editor?.let { EditorScreen(vm, it, onScan = { startScan { intent -> scanner?.launch(intent) } }) }
             Screen.SETTINGS -> SettingsScreen(vm, onPickFolder = { pickTree?.launch(null) })
             Screen.PDF -> vm.viewingPdf?.let { PdfViewerScreen(vm, it) }
             Screen.ACTIVITIES -> ActivitiesScreen(vm)

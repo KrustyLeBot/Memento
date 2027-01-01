@@ -27,6 +27,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import app.memento.scan.ScanDownloads
 import app.memento.scan.ScanFormat
 import app.memento.scan.ScanImages
 import app.memento.scan.ScanPdf
@@ -115,6 +116,9 @@ class EditorState(note: Note?, val isNew: Boolean) {
         applyBody(note.body)
         lastSnapshot = snapshot()
     }
+
+    /** The note was deleted from the editor: a scan still being prepared for it must not bring it back. */
+    var deleted = false
 
     val isEmpty: Boolean get() = title.isBlank() && body().isBlank() && attachments.isEmpty()
 }
@@ -242,7 +246,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var gridView by mutableStateOf(settings.gridView)
     var scanFormat by mutableStateOf(settings.scanFormat)
-    /** A scan is being turned into a PDF note. */
+    /** The pending scan is being turned into a PDF. */
     var savingScan by mutableStateOf(false)
         private set
     var theme by mutableStateOf(settings.theme)
@@ -407,29 +411,91 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- scans ----
 
-    /** Turns the pages returned by the document scanner into a note holding a small PDF, then opens it. */
-    fun saveScan(pages: List<Uri>) {
-        if (pages.isEmpty() || savingScan) return
+    /** Pages scanned outside a note, waiting for the user to choose what becomes of them ([app.memento.ui.ScanChoiceDialog]). */
+    var pendingScan by mutableStateOf<List<Uri>?>(null)
+        private set
+
+    /**
+     * The document scanner returned [pages]: they go into the note being edited, else the user chooses. Decided on
+     * the way back, not when the scanner opens: if the app was killed meanwhile, the note is closed and the scan
+     * is offered like any other instead of being lost.
+     */
+    fun onScanned(pages: List<Uri>) {
+        if (pages.isEmpty()) return
+        val ed = editor
+        if (ed != null && screen == Screen.EDITOR && !attaching) attachScan(ed, pages) else pendingScan = pages
+    }
+
+    fun discardScan() { if (!savingScan) pendingScan = null }
+
+    private fun scanPdf(pages: List<Uri>): ByteArray =
+        ScanPdf.build(pages.map { ScanImages.compress(getApplication<Application>(), it) }, scanFormat)
+
+    private fun pageCount(pages: List<Uri>) = "${pages.size} page${if (pages.size > 1) "s" else ""}"
+
+    /** Runs [save] on the pending scan; when it fails the scan stays pending, so the user can choose again. */
+    private fun savePendingScan(save: suspend (List<Uri>) -> Unit) {
+        val pages = pendingScan ?: return
+        if (savingScan) return
         savingScan = true
         viewModelScope.launch {
             try {
-                val note = withContext(io) {
-                    val app = getApplication<Application>()
-                    val pdf = ScanPdf.build(pages.map { ScanImages.compress(app, it) }, scanFormat)
-                    val now = System.currentTimeMillis()
-                    val title = "Scan du " + java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.FRANCE).format(java.util.Date(now))
-                    var id = NoteFormat.generateId()
-                    while (notes.value.any { it.id == id }) id = NoteFormat.generateId()
-                    val pdfPath = "attachments/" + NoteFormat.fileNameFor(title, id).removeSuffix(".md") + ".pdf"
-                    repo.fs.writeBytes(pdfPath, pdf)
-                    repo.save(Note(path = "", id = id, title = title, created = now, updated = now, pdf = pdfPath))
-                }
-                openNote(note)
-                say(Snack("Scan enregistré (${pages.size} page${if (pages.size > 1) "s" else ""})"))
+                save(pages)
+                pendingScan = null
             } catch (e: Exception) {
                 say(Snack("Scan impossible : ${e.message}"))
             } finally {
                 savingScan = false
+            }
+        }
+    }
+
+    /** The pending scan becomes a note holding a small PDF, then opens. */
+    fun saveScanAsNote() = savePendingScan { pages ->
+        val note = withContext(io) {
+            val pdf = scanPdf(pages)
+            val now = System.currentTimeMillis()
+            val title = "Scan du " + java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.FRANCE).format(java.util.Date(now))
+            var id = NoteFormat.generateId()
+            while (notes.value.any { it.id == id }) id = NoteFormat.generateId()
+            val pdfPath = "attachments/" + NoteFormat.fileNameFor(title, id).removeSuffix(".md") + ".pdf"
+            repo.fs.writeBytes(pdfPath, pdf)
+            repo.save(Note(path = "", id = id, title = title, created = now, updated = now, pdf = pdfPath))
+        }
+        openNote(note)
+        say(Snack("Scan enregistré (${pageCount(pages)})"))
+    }
+
+    /** The pending scan becomes a PDF in the phone's Download folder: no note, nothing in the notes folder. */
+    fun saveScanToDownloads() = savePendingScan { pages ->
+        val name = ScanPdf.fileName(java.time.LocalDateTime.now())
+        val uri = withContext(io) { ScanDownloads.save(getApplication<Application>(), name, scanPdf(pages)) }
+        say(Snack("PDF enregistré dans Téléchargements (${pageCount(pages)})", action = "Ouvrir") { view(uri, "application/pdf") })
+    }
+
+    /** Adds the scan to [ed]'s note as an attached PDF, saved at once: the note may be closed before the PDF is ready. */
+    private fun attachScan(ed: EditorState, pages: List<Uri>) {
+        attaching = true
+        viewModelScope.launch {
+            try {
+                val path = withContext(io) {
+                    val pdf = scanPdf(pages)
+                    val name = ScanPdf.fileName(java.time.LocalDateTime.now())
+                    var p = NoteFormat.attachmentPath(name)
+                    while (repo.fs.exists(p)) p = NoteFormat.attachmentPath(name)
+                    repo.fs.writeBytes(p, pdf)
+                    p
+                }
+                if (ed.deleted) {
+                    withContext(io) { repo.deleteOwned(listOf(path), ed.base?.path.orEmpty()) }
+                } else {
+                    ed.attachments.add(path)
+                    persist(ed)
+                }
+            } catch (e: Exception) {
+                say(Snack("Scan impossible : ${e.message}"))
+            } finally {
+                attaching = false
             }
         }
     }
@@ -470,9 +536,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             else -> null
         }
         if (uri == null) { say(Snack("Fichier introuvable (pas encore synchronisé ?)")); return }
+        view(uri, mimeOf(path))
+    }
+
+    private fun view(uri: Uri, mime: String) {
         try {
-            app.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mimeOf(path))
+            getApplication<Application>().startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mime)
                     .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         } catch (e: android.content.ActivityNotFoundException) {
@@ -954,6 +1024,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Deletes the open note for good; the snackbar offers a short-lived undo. */
     fun deleteEditorNote() {
         val ed = editor ?: return
+        ed.deleted = true
         goBack()
         editor = null
         viewModelScope.launch {
